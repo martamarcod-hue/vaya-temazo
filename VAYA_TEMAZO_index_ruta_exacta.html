@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAYA TEMAZO</title>
+<style>
+:root { color-scheme: dark; --bg:#171918; --panel:#222624; --lime:#c8ff35; --muted:#a4aaa5; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:var(--bg); color:#f6f7f4; font-family:Arial,Helvetica,sans-serif; }
+main { width:min(100%,520px); text-align:center; }
+.brand { color:var(--lime); font-size:clamp(2.4rem,10vw,4.4rem); line-height:.95; letter-spacing:-.07em; font-weight:950; margin:0 0 12px; }
+.kicker { color:var(--muted); font-size:.78rem; letter-spacing:.2em; text-transform:uppercase; margin-bottom:30px; }
+.panel { background:var(--panel); border:1px solid #343a36; border-radius:26px; padding:clamp(22px,6vw,36px); }
+.disc { width:100px; height:100px; margin:0 auto 24px; border-radius:50%; background:radial-gradient(circle,#171918 0 8%,var(--lime) 9% 12%,#303630 13% 48%,#151816 49% 53%,#343a36 54%); display:grid; place-items:center; box-shadow:0 10px 35px #0006; }
+.disc span { font-size:1.6rem; color:var(--lime); }
+h2 { margin:0 0 8px; font-size:1.3rem; }
+#status { color:var(--muted); min-height:22px; font-size:.9rem; margin-bottom:24px; }
+button { width:100%; border:0; border-radius:999px; padding:16px 18px; font-size:.88rem; font-weight:850; letter-spacing:.07em; cursor:pointer; margin-top:10px; }
+button:disabled { opacity:.35; cursor:not-allowed; }
+.primary { background:var(--lime); color:#151815; }
+.secondary { background:#343b36; color:#f6f7f4; border:1px solid #4a514b; }
+.reveal { background:transparent; color:var(--lime); border:1px solid #718b32; }
+#answer { display:none; margin:20px 0 4px; padding:16px; border-radius:16px; background:#171b18; }
+#answer strong { display:block; font-size:1.05rem; }
+#answer small { display:block; color:var(--muted); margin-top:6px; }
+.note { color:#737b74; font-size:.75rem; line-height:1.5; margin-top:20px; }
+audio { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="brand">VAYA<br>TEMAZO</h1>
+  <div class="kicker">Una cançó. Quatre segons. Endevina-la.</div>
+  <section class="panel">
+    <div class="disc"><span>♫</span></div>
+    <h2 id="songLabel">CANÇÓ MISTERIOSA</h2>
+    <div id="status">Prepara't per endevinar-la</div>
+    <button class="primary" id="previewBtn">▶ ESCOLTA 4 SEGONS</button>
+    <button class="reveal" id="revealBtn">REVELA LA CANÇÓ</button>
+    <div id="answer">
+      <strong id="answerTitle"></strong>
+      <small>CANÇÓ REVELADA</small>
+    </div>
+    <button class="secondary" id="fullBtn" hidden>♫ ESCOLTAR CANÇÓ SENCERA</button>
+    <audio id="player" preload="metadata"></audio>
+  </section>
+  <div class="note">El fragment comença en un punt aleatori. Després de revelar-la, pots escoltar-la sencera des del principi.</div>
+</main>
+<script>
+const SONGS = [
+  {
+    "id": "01",
+    "file": "audio/can\u0327o-01.m4a",
+    "title": "TLC No Scrubs"
+  },
+  {
+    "id": "02",
+    "file": "audio/can\u0327o-02.m4a",
+    "title": "Judeline La Falda"
+  },
+  {
+    "id": "03",
+    "file": "audio/can\u0327o-03.m4a",
+    "title": "Guitarricadelafuente La Nieve Live in Madrid 2026"
+  },
+  {
+    "id": "04",
+    "file": "audio/can\u0327o-04.m4a",
+    "title": "NSYNC Bye Bye Bye"
+  },
+  {
+    "id": "05",
+    "file": "audio/can\u0327o-05.m4a",
+    "title": "Salomé – Vivo Cantando"
+  },
+  {
+    "id": "06",
+    "file": "audio/can\u0327o-06.m4a",
+    "title": "ABBA Gimme Gimme Gimme A Man After Midnight"
+  },
+  {
+    "id": "07",
+    "file": "audio/can\u0327o-07.m4a",
+    "title": "Oques Grasses – La gent que estimo (Rita Payés)"
+  },
+  {
+    "id": "08",
+    "file": "audio/can\u0327o-08.m4a",
+    "title": "Troy Bet On It From High School Musical 2"
+  },
+  {
+    "id": "09",
+    "file": "audio/can\u0327o-09.m4a",
+    "title": "Queen The Show Must Go On"
+  },
+  {
+    "id": "10",
+    "file": "audio/can\u0327o-10.m4a",
+    "title": "La Raíz – Entre poetas y presos"
+  },
+  {
+    "id": "11",
+    "file": "audio/can\u0327o-11.m4a",
+    "title": "Rocío Jurado – Como una ola"
+  },
+  {
+    "id": "12",
+    "file": "audio/can\u0327o-12.m4a",
+    "title": "Anastacia Left Outside Alone"
+  },
+  {
+    "id": "13",
+    "file": "audio/can\u0327o-13.m4a",
+    "title": "Fito Fitipaldis Por la boca vive el pez"
+  },
+  {
+    "id": "14",
+    "file": "audio/can\u0327o-14.m4a",
+    "title": "Demi Lovato Joe Jonas This Is Me From Camp Rock"
+  },
+  {
+    "id": "15",
+    "file": "audio/can\u0327o-15.m4a",
+    "title": "Raphael Mi gran noche"
+  },
+  {
+    "id": "16",
+    "file": "audio/can\u0327o-16.m4a",
+    "title": "A la freska Figa Flawas"
+  },
+  {
+    "id": "17",
+    "file": "audio/can\u0327o-17.m4a",
+    "title": "Estopa Partiendo la Pana"
+  }
+];
+const params = new URLSearchParams(location.search);
+const requested = params.get("song") || "01";
+const song = SONGS.find(s => s.id === requested) || SONGS[0];
+const audio = document.getElementById("player");
+const previewBtn = document.getElementById("previewBtn");
+const revealBtn = document.getElementById("revealBtn");
+const fullBtn = document.getElementById("fullBtn");
+const status = document.getElementById("status");
+let previewTimer = null;
+let revealed = false;
+audio.src = song.file;
+
+function stopPreview() {
+  if (previewTimer) clearTimeout(previewTimer);
+  previewTimer = null;
+  audio.pause();
+}
+previewBtn.addEventListener("click", async () => {
+  stopPreview();
+  previewBtn.disabled = true;
+  status.textContent = "Carregant la cançó…";
+
+  try {
+    // Ensure the browser uses the normalized Unicode spelling stored by GitHub.
+    audio.src = new URL(song.file, document.baseURI).href;
+
+    if (!Number.isFinite(audio.duration) || audio.duration <= 0) {
+      await new Promise((resolve, reject) => {
+        const onLoaded = () => { cleanup(); resolve(); };
+        const onError = () => { cleanup(); reject(new Error("No s'ha pogut llegir l'àudio")); };
+        const cleanup = () => {
+          audio.removeEventListener("loadedmetadata", onLoaded);
+          audio.removeEventListener("error", onError);
+        };
+        audio.addEventListener("loadedmetadata", onLoaded);
+        audio.addEventListener("error", onError);
+        audio.load();
+      });
+    }
+
+    const maxStart = Math.max(0, audio.duration - 4.2);
+    const startAt = Math.random() * maxStart;
+
+    if (startAt > 0.05) {
+      await new Promise((resolve, reject) => {
+        const onSeeked = () => { cleanup(); resolve(); };
+        const onError = () => { cleanup(); reject(new Error("No s'ha pogut anar al fragment")); };
+        const cleanup = () => {
+          audio.removeEventListener("seeked", onSeeked);
+          audio.removeEventListener("error", onError);
+        };
+        audio.addEventListener("seeked", onSeeked);
+        audio.addEventListener("error", onError);
+        audio.currentTime = startAt;
+      });
+    } else {
+      audio.currentTime = 0;
+    }
+
+    await audio.play();
+    status.textContent = "Escolta bé… tens 4 segons!";
+    previewTimer = setTimeout(() => {
+      audio.pause();
+      status.textContent = "S'ha acabat el fragment. La reconeixes?";
+    }, 4000);
+  } catch (err) {
+    console.error("Error reproduint l'àudio:", err);
+    status.textContent = "No s'ha pogut reproduir. Torna-ho a provar.";
+  } finally {
+    previewBtn.disabled = false;
+  }
+});
+revealBtn.addEventListener("click", () => {
+  revealed = true;
+  document.getElementById("answerTitle").textContent = song.title;
+  document.getElementById("answer").style.display = "block";
+  revealBtn.textContent = "CANÇÓ REVELADA";
+  revealBtn.disabled = true;
+  fullBtn.hidden = false;
+  status.textContent = "Ara ja saps quina és!";
+});
+fullBtn.addEventListener("click", async () => {
+  stopPreview();
+  try {
+    audio.currentTime = 0;
+    await audio.play();
+    status.textContent = "Reproduint la cançó sencera";
+    previewBtn.textContent = "▶ TORNAR A ESCOLTAR UN FRAGMENT";
+  } catch (err) {
+    status.textContent = "No s'ha pogut reproduir la cançó.";
+  }
+});
+audio.addEventListener("ended", () => { status.textContent = "Fi de la cançó."; });
+</script>
+</body>
+</html>
